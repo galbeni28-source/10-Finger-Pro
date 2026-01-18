@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>10-Finger Tipp-Akademie Pro</title>
+<style>
+  :root { 
+    --bg: #e8f4f8; --container-bg: #ffffff;
+    --f1: #ff4757; /* Kleiner Finger */
+    --f2: #ffa502; /* Ringfinger */
+    --f3: #2ed573; /* Mittelfinger */
+    --f4: #1e90ff; /* Zeigefinger */
+    --thumb: #747d8c; /* Daumen */
+  }
+  body { font-family: 'Comic Sans MS', 'Arial', sans-serif; background: var(--bg); margin: 0; padding: 10px; text-align: center; }
+  .container { max-width: 1050px; margin: auto; background: var(--container-bg); padding: 25px; border-radius: 30px; box-shadow: 0 15px 0 #bdc3c7; }
+  
+  /* Hände-Bereich */
+  .hands-area { display: flex; justify-content: space-around; width: 700px; margin: 0 auto 20px; position: relative; height: 180px; background: #f9f9f9; border-radius: 20px; border: 4px dashed #ddd; }
+  .hand { width: 280px; height: 170px; position: relative; background-size: contain; background-repeat: no-repeat; opacity: 0.8; }
+  .hand-l { background-image: url('https://img.icons8.com/ios/250/000000/left-hand.png'); }
+  .hand-r { background-image: url('https://img.icons8.com/ios/250/000000/right-hand.png'); transform: scaleX(-1); }
+  
+  /* Leuchtende Finger-Spitzen */
+  .finger-dot { 
+    position: absolute; width: 28px; height: 28px; border-radius: 50%; 
+    display: none; border: 4px solid white; box-shadow: 0 0 20px currentColor; 
+    z-index: 10; animation: pulse 0.8s infinite;
+  }
+  @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.3); } 100% { transform: scale(1); } }
+
+  #display { 
+    background: #2f3542; color: #ffffff; padding: 25px; border-radius: 20px; font-size: 30px;
+    height: 120px; line-height: 1.5; margin-bottom: 20px; border: 6px solid #57606f;
+    overflow-y: auto; text-align: left; white-space: pre-wrap; scroll-behavior: smooth;
+  }
+  .char.current { background: #ffa502; color: #2f3542; border-radius: 5px; }
+  .char.correct { color: #2ed573; }
+  .char.incorrect { background: #ff4757; border-radius: 5px; }
+
+  .keyboard { background: #57606f; padding: 15px; border-radius: 20px; display: inline-block; border-bottom: 8px solid #2f3542; }
+  .row { display: flex; justify-content: center; gap: 5px; margin-bottom: 5px; }
+  .key { width: 48px; height: 48px; background: white; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 16px; border-bottom: 4px solid #ced6e0; transition: 0.1s; }
+  .key.active { transform: translateY(4px); border-bottom: none; background: #ffa502 !important; box-shadow: 0 0 20px #ffa502; }
+  
+  #input-trigger { position: absolute; opacity: 0; }
+  select, button { padding: 10px; border-radius: 10px; font-weight: bold; font-family: inherit; }
+</style>
+</head>
+<body onclick="document.getElementById('input-trigger').focus()">
+
+<div class="container">
+  <h1>🐾 10-Finger Tipp-Trainer Pro 🐾</h1>
+  
+  <div style="margin-bottom: 15px; display: flex; justify-content: center; gap: 10px;">
+    <select id="selLang" onchange="initGame()"></select>
+    <select id="selLength" onchange="initGame()"></select>
+    <button onclick="initGame()" style="background:#2ed573; color:white; border:none; cursor:pointer;">Neustart</button>
+  </div>
+
+  <div class="hands-area">
+    <div class="hand hand-l">
+        <div id="L1" class="finger-dot" style="color:var(--f1); top:65px; left:25px;"></div> <div id="L2" class="finger-dot" style="color:var(--f2); top:25px; left:75px;"></div> <div id="L3" class="finger-dot" style="color:var(--f3); top:5px; left:135px;"></div> <div id="L4" class="finger-dot" style="color:var(--f4); top:25px; left:205px;"></div> <div id="L5" class="finger-dot" style="color:var(--thumb); top:110px; left:235px;"></div> </div>
+    <div class="hand hand-r">
+        <div id="R1" class="finger-dot" style="color:var(--f1); top:65px; left:25px;"></div>
+        <div id="R2" class="finger-dot" style="color:var(--f2); top:25px; left:75px;"></div>
+        <div id="R3" class="finger-dot" style="color:var(--f3); top:5px; left:135px;"></div>
+        <div id="R4" class="finger-dot" style="color:var(--f4); top:25px; left:205px;"></div>
+        <div id="R5" class="finger-dot" style="color:var(--thumb); top:110px; left:235px;"></div>
+    </div>
+  </div>
+
+  <div id="display"></div>
+  <input type="text" id="input-trigger" autocomplete="off" autofocus>
+
+  <div class="keyboard" id="kb"></div>
+  <div id="stats" style="margin-top:15px; font-weight:bold; font-size:1.2rem;">Klicke hier und fang an zu tippen!</div>
+</div>
+
+<script>
+const wordLists = {
+  de: ["Haus", "Garten", "Sonne", "Schule", "Computer"],
+  sk: ["dom", "záhrada", "škola", "učiť", "počítač"],
+  ru: ["дом", "сад", "школа", "учить", "компьютер"],
+  es: ["casa", "jardín", "escuela", "aprender", "computadora"],
+  pt: ["casa", "jardim", "escola", "aprender", "computador"],
+  fi: ["talo", "puutarha", "koulu", "oppia", "tietokone"],
+  da: ["hus", "have", "skole", "lære", "computer"],
+  no: ["hus", "hage", "skole", "lære", "datamaskin"],
+  en: ["house", "garden", "school", "learn", "computer"],
+  fr: ["maison", "jardin", "école", "apprendre", "ordinateur"],
+  it: ["casa", "giardino", "scuola", "imparare", "computer"],
+  nl: ["huis", "tuin", "school", "leren", "computer"],
+  sv: ["hus", "trädgård", "skola", "lära", "dator"],
+  hu: ["ház", "kert", "iskola", "tanulni", "számítógép"]
+};
+
+// Finger-Zuweisung
+const keyToFinger = {
+  "1":"L1","Q":"L1","A":"L1","Y":"L1","Z":"L1","<":"L1",
+  "2":"L2","W":"L2","S":"L2","X":"L2",
+  "3":"L3","E":"L3","D":"L3","C":"L3",
+  "4":"L4","R":"L4","F":"L4","V":"L4","5":"L4","T":"L4","G":"L4","B":"L4",
+  "6":"R4","7":"R4","U":"R4","J":"R4","M":"R4","H":"R4","N":"R4",
+  "8":"R3","I":"R3","K":"R3",",":"R3",
+  "9":"R2","O":"R2","L":"R2",".":"R2",
+  "0":"R1","P":"R1","Ö":"R1","Ä":"R1","Ü":"R1","ß":"R1","-":"R1",
+  " ":"R5"
+};
+
+const layout = [
+  ["1","2","3","4","5","6","7","8","9","0","ß"],
+  ["Q","W","E","R","T","Z","U","I","O","P","Ü"],
+  ["A","S","D","F","G","H","J","K","L","Ö","Ä"],
+  ["Y","X","C","V","B","N","M",",",".","-"]
+];
+
+let currentText = "", idx = 0;
+
+// Menüs füllen
+const sL = document.getElementById('selLang');
+const n = {de:"Deutsch", sk:"Slowakisch", ru:"Russisch", es:"Spanisch", pt:"Portugiesisch", fi:"Finnisch", da:"Dänisch", no:"Norwegisch", en:"Englisch", fr:"Französisch", it:"Italienisch", nl:"Niederländisch", sv:"Schwedisch", hu:"Ungarisch"};
+Object.keys(wordLists).forEach(l => { let o = document.createElement('option'); o.value=l; o.innerText=n[l]; sL.appendChild(o); });
+const sLen = document.getElementById('selLength');
+for(let i=100; i<=2000; i+=100) { let o = document.createElement('option'); o.value=i; o.innerText=i+" Wörter"; sLen.appendChild(o); }
+
+function initGame() {
+  const lang = sL.value; const count = parseInt(sLen.value);
+  currentText = ""; const pool = wordLists[lang];
+  for(let i=0; i<count; i++) currentText += pool[Math.floor(Math.random()*pool.length)] + " ";
+  currentText = currentText.trim();
+  idx = 0; document.getElementById('input-trigger').value = "";
+  renderKeyboard(); renderDisplay(); updateHints();
+}
+
+function renderKeyboard() {
+  const kb = document.getElementById('kb'); kb.innerHTML = "";
+  layout.forEach(row => {
+    const rDiv = document.createElement('div'); rDiv.className = "row";
+    row.forEach(k => {
+      const kd = document.createElement('div'); kd.className = "key"; kd.id = `k-${k}`; kd.innerText = k; rDiv.appendChild(kd);
+    }); kb.appendChild(rDiv);
+  });
+  kb.innerHTML += `<div class="row"><div class="key" id="k- " style="width:250px">LEERTASTE</div></div>`;
+}
+
+function renderDisplay() {
+  document.getElementById('display').innerHTML = currentText.split('').map((c, i) => `<span class="char ${i===0?'current':''}" id="char-${i}">${c}</span>`).join('');
+}
+
+function updateHints() {
+  const char = currentText[idx]?.toUpperCase() || "";
+  const fCode = keyToFinger[char];
+  
+  // Alle Lichter und Tasten aus
+  document.querySelectorAll('.key').forEach(k => k.classList.remove('active'));
+  document.querySelectorAll('.finger-dot').forEach(d => d.style.display = 'none');
+  
+  // Aktive Taste
+  const keyEl = document.getElementById(`k-${char === ' ' ? ' ' : char}`);
+  if(keyEl) keyEl.classList.add('active');
+  
+  // Aktiver Finger
+  if (fCode) {
+    const dot = document.getElementById(fCode);
+    if(dot) dot.style.display = 'block';
+  }
+}
+
+document.getElementById('input-trigger').addEventListener('input', (e) => {
+  const val = e.target.value; const chars = document.querySelectorAll('.char');
+  if (val[idx] === currentText[idx]) {
+    chars[idx].classList.add('correct'); idx++;
+    if (idx < currentText.length) {
+      chars.forEach(c => c.classList.remove('current'));
+      const nxt = document.getElementById(`char-${idx}`);
+      nxt.classList.add('current');
+      nxt.scrollIntoView({ behavior: 'smooth', block: 'center', container: document.getElementById('display') });
+      updateHints();
+      document.getElementById('stats').innerText = `Fortschritt: ${Math.floor((idx/currentText.length)*100)}%`;
+    } else { alert("Super gemacht!"); initGame(); }
+  } else {
+    chars[idx].classList.add('incorrect');
+    setTimeout(()=>chars[idx].classList.remove('incorrect'), 200);
+    e.target.value = val.substring(0, idx);
+  }
+});
+initGame();
+</script>
+</body>
+</html>
